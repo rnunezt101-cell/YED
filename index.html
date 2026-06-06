@@ -9,6 +9,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..600&family=Hanken+Grotesk:wght@300..800&family=Spline+Sans+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<!-- Mapa de siembras: Leaflet (gratis, sin token) -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 <style>
 :root{
   --paper:#F4EFE3; --paper-2:#EFE8D8; --ink:#16201A; --forest:#1C4B36;
@@ -196,6 +201,76 @@ footer .meta{font-size:.86rem;margin-top:6px}
 .stagger.in-view>*:nth-child(2){transition-delay:.1s}
 .stagger.in-view>*:nth-child(3){transition-delay:.2s}
 .stagger.in-view>*:nth-child(4){transition-delay:.3s}
+
+/* ===================== MAPA DE SIEMBRAS (en vivo) ===================== */
+#mapa{--m-clay-deep:#9c5328}
+#mapa .m-stats{display:flex;justify-content:center;gap:34px;flex-wrap:wrap;margin:0 0 34px}
+#mapa .m-stat{text-align:center;min-width:118px}
+#mapa .m-stat .n{font-family:var(--serif);font-size:clamp(2.1rem,4.5vw,3rem);color:var(--forest);line-height:1;font-variant-numeric:tabular-nums}
+#mapa .m-stat .n.clay{color:var(--clay)}
+#mapa .m-stat .k{font-family:var(--mono);font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:#6a7464;margin-top:9px;display:flex;align-items:center;justify-content:center;gap:7px}
+.m-live{width:7px;height:7px;border-radius:50%;background:var(--clay);box-shadow:0 0 0 0 rgba(189,107,56,.55);animation:mpulse 1.8s infinite;flex-shrink:0}
+@keyframes mpulse{0%{box-shadow:0 0 0 0 rgba(189,107,56,.5)}70%{box-shadow:0 0 0 8px rgba(189,107,56,0)}100%{box-shadow:0 0 0 0 rgba(189,107,56,0)}}
+.map-wrap{position:relative;isolation:isolate;width:100%;height:70vh;min-height:460px;border-radius:18px;overflow:hidden;border:1px solid var(--line);box-shadow:0 40px 80px -42px rgba(22,32,26,.5)}
+#m_map{width:100%;height:100%;background:var(--paper-2)}
+.leaflet-container{font-family:var(--sans)}
+.m-pin svg{filter:drop-shadow(0 4px 4px rgba(22,32,26,.35))}
+.m-drop{animation:mdrop .55s cubic-bezier(.2,.85,.3,1.2)}
+@keyframes mdrop{0%{transform:translateY(-34px) scale(.4);opacity:0}60%{opacity:1}100%{transform:translateY(0) scale(1);opacity:1}}
+.m-cl{display:flex;align-items:center;justify-content:center;border-radius:50%;background:radial-gradient(circle at 35% 30%,#2F7D52,#1C4B36);color:var(--cream);font-family:var(--serif);font-weight:600;border:2px solid rgba(251,248,240,.9);box-shadow:0 6px 16px -4px rgba(28,75,54,.7),0 0 0 6px rgba(47,125,82,.20)}
+.m-feed{position:absolute;top:14px;left:14px;z-index:600;width:288px;max-width:calc(100% - 28px);max-height:calc(70vh - 28px);background:rgba(251,248,240,.88);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 40px -16px rgba(22,32,26,.45);display:flex;flex-direction:column;overflow:hidden}
+.m-feed-head{padding:12px 15px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:9px}
+.m-feed-head b{font-family:var(--mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--ink)}
+.m-feed-list{overflow-y:auto;padding:5px 7px 7px}
+.m-feed-list::-webkit-scrollbar{width:6px}.m-feed-list::-webkit-scrollbar-thumb{background:rgba(22,32,26,.16);border-radius:8px}
+.m-fi{padding:8px;border-radius:9px;display:flex;gap:9px;align-items:flex-start;cursor:pointer;animation:mfade .5s ease}
+.m-fi:hover{background:rgba(47,125,82,.10)}
+@keyframes mfade{from{opacity:0;transform:translateY(-6px)}to{opacity:1}}
+.m-fi .lf{font-size:1rem;flex-shrink:0;line-height:1.3}
+.m-fi .tx{font-size:.85rem;line-height:1.34;color:var(--ink)}
+.m-fi .tx .who{font-weight:700}
+.m-fi .tx .whe{color:var(--leaf);font-weight:600}
+.m-fi .tx .whn{display:block;color:#8c9384;font-size:.72rem;margin-top:2px;font-family:var(--mono)}
+.m-feed-foot{padding:9px 14px;border-top:1px solid var(--line);font-family:var(--mono);font-size:.66rem;letter-spacing:.04em;color:#6a7464;display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.m-lg{display:flex;align-items:center;gap:5px}
+.m-lg .dp{width:12px;height:12px;background:var(--clay);border-radius:50% 50% 50% 0;transform:rotate(-45deg)}
+.m-lg .dc{width:13px;height:13px;border-radius:50%;background:linear-gradient(#2F7D52,#1C4B36)}
+.m-badge{position:absolute;top:14px;right:14px;z-index:600;background:rgba(22,32,26,.82);color:var(--cream);padding:7px 13px;border-radius:999px;font-family:var(--mono);font-size:.68rem;letter-spacing:.06em;display:flex;align-items:center;gap:7px;backdrop-filter:blur(6px)}
+.m-badge .d{width:7px;height:7px;border-radius:50%;background:var(--leaf)}
+.m-badge.demo .d{background:#d6a23a}
+.map-cta{position:absolute;bottom:20px;right:20px;z-index:650;background:var(--clay);color:#fff;border:none;font-family:var(--mono);font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;font-weight:500;padding:15px 24px;border-radius:999px;cursor:pointer;display:flex;align-items:center;gap:10px;box-shadow:0 14px 34px -10px rgba(189,107,56,.8);transition:transform .18s,background .18s,box-shadow .18s}
+.map-cta:hover{transform:translateY(-3px);background:var(--m-clay-deep);box-shadow:0 22px 44px -12px rgba(189,107,56,.85)}
+.map-cta:active{transform:translateY(-1px) scale(.98)}
+.map-cta svg{width:20px;height:20px}
+@media(max-width:600px){.map-cta{left:14px;right:14px;bottom:14px;justify-content:center}.m-feed{position:static;width:auto;max-height:none;margin:14px 0 0}.m-feed-list{max-height:280px}.m-badge{top:10px;right:10px}.map-wrap{height:auto;min-height:0}.map-wrap #m_map{height:62vh;min-height:420px}}
+body.m-placing .map-wrap{box-shadow:0 0 0 4px var(--clay),0 40px 80px -42px rgba(22,32,26,.5)}
+body.m-placing #m_map{cursor:crosshair}
+.m-overlay{position:fixed;inset:0;z-index:2000;background:rgba(22,32,26,.55);backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:opacity .25s}
+.m-overlay.on{opacity:1;pointer-events:auto}
+.m-modal{background:var(--cream);width:min(440px,100%);border-radius:22px;padding:30px 28px 26px;position:relative;box-shadow:0 50px 90px -40px rgba(22,32,26,.6);border:1px solid var(--line);transform:translateY(14px) scale(.97);transition:transform .3s cubic-bezier(.2,.8,.3,1.1)}
+.m-overlay.on .m-modal{transform:none}
+.m-modal h3{font-family:var(--serif);font-weight:600;font-size:1.7rem;color:var(--ink);line-height:1.06}
+.m-modal .msub{color:#55604f;font-size:.95rem;margin-top:8px;line-height:1.5}
+.m-field{margin-top:17px}
+.m-field label{display:block;font-family:var(--mono);font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:#6a7464;margin-bottom:7px}
+.m-field label .op{text-transform:none;letter-spacing:0;color:#9aa291}
+.m-field input{width:100%;font-family:var(--sans);font-size:1rem;color:var(--ink);background:#fff;border:1.5px solid var(--line);border-radius:11px;padding:12px 14px;outline:none;transition:border .15s,box-shadow .15s}
+.m-field input:focus{border-color:var(--leaf);box-shadow:0 0 0 4px rgba(47,125,82,.16)}
+.mbtn-row{display:flex;flex-direction:column;gap:10px;margin-top:21px}
+.mbtn{font-family:var(--mono);font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;font-weight:500;border:none;cursor:pointer;padding:14px;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:9px;transition:transform .15s,background .15s}
+.mbtn:hover{transform:translateY(-2px)}
+.mbtn-primary{background:var(--forest);color:#fff}.mbtn-primary:hover{background:var(--leaf)}
+.mbtn-ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}.mbtn-ghost:hover{background:rgba(22,32,26,.05);transform:none}
+.m-x{position:absolute;top:15px;right:15px;width:34px;height:34px;border-radius:50%;border:none;background:rgba(22,32,26,.06);color:#6a7464;font-size:1.3rem;cursor:pointer;line-height:1}
+.m-x:hover{background:rgba(22,32,26,.12)}
+.m-okwrap{text-align:center;padding:12px 4px 4px}
+.m-okwrap .big{font-size:3.4rem;line-height:1;animation:mpop .5s cubic-bezier(.2,.8,.3,1.4)}
+@keyframes mpop{from{transform:scale(0);opacity:0}to{transform:scale(1)}}
+.m-okwrap h3{margin-top:14px}
+.m-hint{font-size:.82rem;color:#6a7464;text-align:center;margin-top:14px;line-height:1.5}
+.m-err{color:#a8472a;font-size:.86rem;margin-top:12px;text-align:center;display:none;font-weight:600}
+.m-toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);z-index:3000;background:var(--forest);color:var(--cream);padding:14px 22px;border-radius:14px;font-weight:600;font-size:.94rem;box-shadow:0 16px 40px -12px rgba(28,75,54,.7);display:flex;align-items:center;gap:10px;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;max-width:90vw}
+.m-toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 </style>
 </head>
 <body>
@@ -208,6 +283,7 @@ footer .meta{font-size:.86rem;margin-top:6px}
       <a href="#ciclo">Ciclo</a>
       <a href="#producto">Producto</a>
       <a href="#impacto">Impacto</a>
+      <a href="#mapa">Mapa</a>
       <a href="#mercado">Mercado</a>
       <a href="#equipo">Equipo</a>
     </div>
@@ -378,6 +454,40 @@ footer .meta{font-size:.86rem;margin-top:6px}
   </div>
 </section>
 
+<!-- LIVE MAP -->
+<section id="mapa" class="sec bg-paper2">
+  <div class="wrap">
+    <div class="sec-head reveal" style="max-width:48em">
+      <div class="label">Trazabilidad en tiempo real</div>
+      <h2>Mira crecer cada semilla</h2>
+      <p>Cada vez que alguien siembra la semilla de su bolígrafo YED, lo registra aquí en segundos —sin cuentas ni correos— y aparece al instante en el mapa. De Chiriquí a toda Latinoamérica, este es el bosque que sembramos juntos.</p>
+    </div>
+
+    <div class="m-stats reveal">
+      <div class="m-stat"><div class="n" id="m_total">0</div><div class="k"><span class="m-live"></span>Semillas en el mapa</div></div>
+      <div class="m-stat"><div class="n clay" id="m_lugares">0</div><div class="k">Lugares alcanzados</div></div>
+      <div class="m-stat"><div class="n" id="m_hoy">0</div><div class="k">Registradas hoy</div></div>
+    </div>
+
+    <div class="map-wrap">
+      <div id="m_map"></div>
+      <div class="m-feed">
+        <div class="m-feed-head"><span class="m-live"></span><b>Sembrando ahora</b></div>
+        <div class="m-feed-list" id="m_feed"></div>
+        <div class="m-feed-foot">
+          <span class="m-lg"><span class="dp"></span> una siembra</span>
+          <span class="m-lg"><span class="dc"></span> grupo</span>
+        </div>
+      </div>
+      <div class="m-badge demo" id="m_badge"><span class="d"></span><span id="m_badgeTxt">Modo demostración</span></div>
+      <button class="map-cta" id="m_open">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M12 21c0-5 0-7 0-9M12 12c-3 0-5-2-4.5-5C10 7 12 9 12 12ZM12 11c3 0 5-2 4.5-5C13.5 6 12 8 12 11Z" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Plantar mi semilla
+      </button>
+    </div>
+  </div>
+</section>
+
 <!-- MARKET -->
 <section id="mercado" class="sec">
   <div class="wrap">
@@ -475,6 +585,40 @@ footer .meta{font-size:.86rem;margin-top:6px}
   </div>
 </footer>
 
+<!-- ===== MODAL DE SIEMBRA + TOAST (mapa) ===== -->
+<div class="m-overlay" id="m_overlay">
+  <div class="m-modal">
+    <button class="m-x" id="m_close" aria-label="Cerrar">&times;</button>
+    <div id="m_form">
+      <h3>Registra tu semilla 🌱</h3>
+      <p class="msub">Sembraste la semilla de tu bolígrafo YED. Cuéntanos dónde —sin cuentas ni correos— en menos de 30 segundos.</p>
+      <div class="m-field"><label>Tu nombre o apodo <span class="op">(opcional)</span></label><input id="m_nombre" type="text" maxlength="40" placeholder="Ej. Yoxel de Boquete" autocomplete="off"></div>
+      <div class="m-field"><label>Un mensaje <span class="op">(opcional)</span></label><input id="m_msg" type="text" maxlength="80" placeholder="Ej. ¡Por un Chiriquí más verde!" autocomplete="off"></div>
+      <div class="mbtn-row">
+        <button class="mbtn mbtn-primary" id="m_geo">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 22s7-7.5 7-12a7 7 0 1 0-14 0c0 4.5 7 12 7 12Z" stroke="#fff" stroke-width="1.8"/><circle cx="12" cy="10" r="2.5" stroke="#fff" stroke-width="1.8"/></svg>
+          Usar mi ubicación
+        </button>
+        <button class="mbtn mbtn-ghost" id="m_mark">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 4v14M15 6v14" stroke="currentColor" stroke-width="1.6"/></svg>
+          Marcar en el mapa
+        </button>
+      </div>
+      <div class="m-err" id="m_err"></div>
+      <p class="m-hint">Tu ubicación solo se usa para colocar el pin. No pedimos datos personales.</p>
+    </div>
+    <div id="m_ok" style="display:none">
+      <div class="m-okwrap">
+        <div class="big">🌳</div>
+        <h3>¡Gracias por hacer<br>crecer el planeta!</h3>
+        <p class="msub" id="m_okTxt">Tu semilla ya aparece en el mapa.</p>
+        <div class="mbtn-row"><button class="mbtn mbtn-primary" id="m_okClose">Ver el mapa</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="m-toast" id="m_toast"></div>
+
 <script>
 // Scroll reveal
 const io=new IntersectionObserver((es)=>{es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in-view');
@@ -499,6 +643,249 @@ window.addEventListener('load',()=>{
   new QRCode(document.getElementById('qrcode'),{text:window.location.href,width:140,height:140,
     colorDark:'#1C4B36',colorLight:'#FBF8F0',correctLevel:QRCode.CorrectLevel.H});
 });
+</script>
+
+<!-- ============================================================= -->
+<!--  CONFIGURACIÓN DEL MAPA  —  ¡ÚNICA PARTE QUE DEBES TOCAR!      -->
+<!--  Pega aquí los datos de TU proyecto de Firebase.              -->
+<!--  Mientras digan "PEGA-AQUI", el mapa corre en MODO DEMO.      -->
+<!-- ============================================================= -->
+<script>
+  const firebaseConfig = {
+    apiKey:            "PEGA-AQUI-TU-API-KEY",
+    authDomain:        "PEGA-AQUI.firebaseapp.com",
+    projectId:         "PEGA-AQUI",
+    storageBucket:     "PEGA-AQUI.appspot.com",
+    messagingSenderId: "PEGA-AQUI",
+    appId:             "PEGA-AQUI"
+  };
+  // Pon false antes de tu presentación si NO quieres que el modo demo
+  // simule siembras nuevas automáticamente cada cierto tiempo.
+  const SIMULAR_ACTIVIDAD = true;
+</script>
+
+<!-- Lógica del mapa (no necesitas modificar nada de aquí en adelante) -->
+<script type="module">
+const M_PLACEHOLDER = "PEGA-AQUI-TU-API-KEY";
+let M_MODE = "demo", m_db = null, m_FS = null;
+const m$ = id => document.getElementById(id);
+
+function m_hace(ms){
+  const s = Math.max(1, Math.floor((Date.now()-ms)/1000));
+  if(s < 50) return "hace un momento";
+  const m = Math.floor(s/60); if(m < 1) return "hace un momento";
+  if(m < 60) return `hace ${m} min`;
+  const h = Math.floor(m/60); if(h < 24) return `hace ${h} h`;
+  const d = Math.floor(h/24); return d===1 ? "hace 1 día" : `hace ${d} días`;
+}
+function m_ts(i){ return i.timestamp && i.timestamp.toMillis ? i.timestamp.toMillis() : i.timestamp; }
+function m_toast(msg){
+  const t = m$("m_toast"); t.textContent = "🌱 " + msg;
+  t.classList.add("on"); clearTimeout(t._t);
+  t._t = setTimeout(()=>t.classList.remove("on"), 3200);
+}
+
+let m_map, m_cluster, m_known = new Set(), m_first = true;
+const M_SVG = `<svg width="30" height="40" viewBox="0 0 30 40" xmlns="http://www.w3.org/2000/svg"><path d="M15 0C6.7 0 0 6.7 0 15c0 10.5 15 25 15 25s15-14.5 15-25C30 6.7 23.3 0 15 0Z" fill="#BD6B38"/><circle cx="15" cy="14" r="9" fill="#FBF8F0"/><path d="M15 18.5c0-4 0-6 0-8.5" stroke="#1C4B36" stroke-width="1.7" stroke-linecap="round"/><path d="M15 13.5C12 13.8 9.6 11.8 10 9c2.7.3 4.7 2 5 4.5Z" fill="#2F7D52"/><path d="M15 12C18 12.3 20.4 10.3 20 7.5c-2.7.3-4.7 2-5 4.5Z" fill="#1C4B36"/></svg>`;
+function m_pin(isNew){ return L.divIcon({ className:"m-pin "+(isNew?"m-drop":""), html:M_SVG, iconSize:[30,40], iconAnchor:[15,40], popupAnchor:[0,-34] }); }
+function m_clIcon(c){
+  const n = c.getChildCount(); let s = 38, f = ".95rem";
+  if(n >= 100){ s = 60; f = "1.25rem"; } else if(n >= 25){ s = 50; f = "1.1rem"; }
+  return L.divIcon({ html:`<div class="m-cl" style="width:${s}px;height:${s}px;font-size:${f}">${n}</div>`, className:"", iconSize:[s,s] });
+}
+
+function m_start(){
+  m_map = L.map("m_map", { zoomControl:true, scrollWheelZoom:true }).setView([8.6,-80.1], 7);
+  L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+    attribution:"&copy; OpenStreetMap &copy; CARTO", subdomains:"abcd", maxZoom:19
+  }).addTo(m_map);
+  m_cluster = L.markerClusterGroup({ iconCreateFunction:m_clIcon, maxClusterRadius:55, spiderfyOnMaxZoom:true, showCoverageOnHover:false });
+  m_map.addLayer(m_cluster);
+  m_map.on("click", e => { if(document.body.classList.contains("m-placing")) m_confirmManual(e.latlng); });
+  setTimeout(()=>m_map.invalidateSize(), 350);
+  // recalcula tamaño cuando la sección entra en vista
+  const obs = new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting) m_map.invalidateSize(); }));
+  obs.observe(document.getElementById("mapa"));
+}
+
+function m_anim(el, to){
+  const from = parseInt((el.textContent||"0").replace(/\D/g,"")) || 0;
+  if(from === to){ el.textContent = to.toLocaleString("es-PA"); return; }
+  const t0 = performance.now(), dur = 650;
+  (function s(t){ const p=Math.min(1,(t-t0)/dur), e=1-Math.pow(1-p,3);
+    el.textContent = Math.round(from+(to-from)*e).toLocaleString("es-PA");
+    if(p<1) requestAnimationFrame(s); })(performance.now());
+}
+
+function m_render(items){
+  m_anim(m$("m_total"), items.length);
+  const lug = new Set(items.map(i => (i.lugar||"").trim()).filter(Boolean));
+  m_anim(m$("m_lugares"), lug.size);
+  const h0 = new Date(); h0.setHours(0,0,0,0);
+  m_anim(m$("m_hoy"), items.filter(i => m_ts(i) >= h0.getTime()).length);
+
+  const ids = new Set(items.map(i => i.id));
+  const news = m_first ? new Set() : new Set([...ids].filter(x => !m_known.has(x)));
+  m_cluster.clearLayers();
+  const markers = items.map(i => {
+    const mk = L.marker([i.lat, i.lng], { icon:m_pin(news.has(i.id)) });
+    const pop = document.createElement("div"); pop.style.cssText = "font-family:var(--sans);min-width:150px";
+    const who = document.createElement("div"); who.style.cssText = "font-weight:700;color:#16201A;font-size:.95rem"; who.textContent = i.nombre || "Anónimo";
+    const wh = document.createElement("div"); wh.style.cssText = "color:#2F7D52;font-weight:600;font-size:.84rem;margin-top:2px"; wh.textContent = "📍 " + (i.lugar || "Ubicación registrada");
+    pop.appendChild(who); pop.appendChild(wh);
+    if(i.mensaje){ const ms = document.createElement("div"); ms.style.cssText = "font-style:italic;color:#55604f;font-size:.85rem;margin-top:6px"; ms.textContent = "“" + i.mensaje + "”"; pop.appendChild(ms); }
+    const wn = document.createElement("div"); wn.style.cssText = "color:#9aa291;font-size:.74rem;margin-top:6px"; wn.textContent = m_hace(m_ts(i)); pop.appendChild(wn);
+    mk.bindPopup(pop); return mk;
+  });
+  m_cluster.addLayers(markers);
+
+  const feed = m$("m_feed"); feed.innerHTML = "";
+  items.slice(0, 40).forEach(i => {
+    const row = document.createElement("div"); row.className = "m-fi";
+    const lf = document.createElement("span"); lf.className = "lf"; lf.textContent = "🌱";
+    const tx = document.createElement("div"); tx.className = "tx";
+    const who = document.createElement("span"); who.className = "who"; who.textContent = i.nombre || "Alguien";
+    const w2 = document.createElement("span"); w2.className = "whe"; w2.textContent = i.lugar || "Panamá";
+    tx.appendChild(who); tx.append(" plantó una semilla en "); tx.appendChild(w2);
+    const wn = document.createElement("span"); wn.className = "whn"; wn.textContent = m_hace(m_ts(i)); tx.appendChild(wn);
+    row.appendChild(lf); row.appendChild(tx);
+    row.onclick = () => m_map.setView([i.lat, i.lng], 12, { animate:true });
+    feed.appendChild(row);
+  });
+  m_known = ids; m_first = false;
+}
+
+async function m_lugarDe(lat, lng){
+  try{
+    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json&zoom=8&accept-language=es`);
+    const j = await r.json(); const a = j.address || {};
+    const reg = a.state || a.region || a.county || a.city || a.town || a.village;
+    const pais = a.country;
+    if(reg && pais && pais !== "Panamá" && pais !== "Panama") return `${reg}, ${pais}`;
+    return reg || pais || "una nueva ubicación";
+  }catch(e){ return "una nueva ubicación"; }
+}
+
+let m_pending = { nombre:"", mensaje:"" };
+async function m_guardar(lat, lng){
+  const lugar = await m_lugarDe(lat, lng);
+  const data = { nombre:m_pending.nombre||"Anónimo", mensaje:m_pending.mensaje||"", lat, lng, lugar };
+  if(M_MODE === "live"){
+    try{ await m_FS.addDoc(m_FS.collection(m_db,"siembras"), { ...data, timestamp:m_FS.serverTimestamp() }); }
+    catch(e){ console.error(e); m_showErr("No se pudo guardar. Revisa tu conexión."); return false; }
+  }else{
+    m_demo.unshift({ id:"d"+Date.now(), ...data, timestamp:Date.now() }); m_render(m_demo);
+  }
+  m_celebrar(lat, lng, lugar); return true;
+}
+function m_celebrar(lat, lng, lugar){
+  m_map.flyTo([lat, lng], 12, { duration:1.1 });
+  m$("m_form").style.display = "none"; m$("m_ok").style.display = "block";
+  m$("m_okTxt").textContent = `Tu semilla ya brilla en ${lugar}. ¡Sigue creciendo!`;
+  m_toast("¡Semilla registrada con éxito!");
+}
+
+let M_GEOHTML = "";
+function m_open(){ m_reset(); m$("m_overlay").classList.add("on"); setTimeout(()=>m$("m_nombre").focus(), 250); }
+function m_close(){ m$("m_overlay").classList.remove("on"); }
+function m_reset(){ m$("m_form").style.display = "block"; m$("m_ok").style.display = "none"; m$("m_err").style.display = "none"; m$("m_geo").disabled = false; m$("m_geo").innerHTML = M_GEOHTML; }
+function m_showErr(t){ const e = m$("m_err"); e.textContent = t; e.style.display = "block"; }
+function m_grab(){ m_pending.nombre = m$("m_nombre").value.trim().slice(0,40); m_pending.mensaje = m$("m_msg").value.trim().slice(0,80); }
+async function m_confirmManual(latlng){ document.body.classList.remove("m-placing"); m$("m_overlay").classList.add("on"); await m_guardar(latlng.lat, latlng.lng); }
+
+async function m_init(){
+  if(firebaseConfig.apiKey && firebaseConfig.apiKey !== M_PLACEHOLDER){
+    try{
+      const A = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
+      const F = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+      const app = A.initializeApp(firebaseConfig); m_db = F.getFirestore(app); m_FS = F; M_MODE = "live";
+    }catch(e){ console.warn("Firebase no disponible — modo demo.", e); M_MODE = "demo"; }
+  }
+
+  m_start();
+  M_GEOHTML = m$("m_geo").innerHTML;
+
+  m$("m_open").onclick = m_open;
+  m$("m_close").onclick = m_close;
+  m$("m_okClose").onclick = m_close;
+  m$("m_overlay").onclick = e => { if(e.target === m$("m_overlay")) m_close(); };
+  m$("m_geo").onclick = () => {
+    m_grab(); m$("m_err").style.display = "none";
+    if(!navigator.geolocation){ m_showErr("Tu navegador no permite geolocalización. Usa “Marcar en el mapa”."); return; }
+    const b = m$("m_geo"); b.disabled = true;
+    b.innerHTML = '<span style="display:inline-block;width:18px;height:18px;border:2.5px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite"></span> Ubicando…';
+    navigator.geolocation.getCurrentPosition(
+      async pos => { await m_guardar(pos.coords.latitude, pos.coords.longitude); },
+      err => { b.disabled = false; b.innerHTML = M_GEOHTML; m_showErr("No pudimos obtener tu ubicación. Activa el permiso o usa “Marcar en el mapa”."); },
+      { enableHighAccuracy:true, timeout:10000, maximumAge:0 }
+    );
+  };
+  m$("m_mark").onclick = () => { m_grab(); m_close(); document.body.classList.add("m-placing"); m_toast("Toca en el mapa el lugar donde sembraste"); };
+
+  if(M_MODE === "live"){
+    m$("m_badge").classList.remove("demo"); m$("m_badgeTxt").textContent = "En vivo";
+    const q = m_FS.query(m_FS.collection(m_db,"siembras"), m_FS.orderBy("timestamp","desc"));
+    m_FS.onSnapshot(q, snap => {
+      const items = []; snap.forEach(d => items.push({ id:d.id, ...d.data() }));
+      m_render(items.filter(i => i.timestamp));
+    }, err => console.error("onSnapshot:", err));
+  }else{
+    m_render(m_demo);
+    if(typeof SIMULAR_ACTIVIDAD !== "undefined" && SIMULAR_ACTIVIDAD) m_simular();
+  }
+}
+
+/* ---- simulación (solo modo demo, para presentaciones) ---- */
+const M_NOMBRES = ["Mariela","Carlos","Ana","José","Lucía","Pedro","Valeria","Andrés","Sofía","Diego","Camila","Luis"];
+const M_LUGARES = [
+  {l:"Chiriquí, Panamá",lat:8.43,lng:-82.43},{l:"Panamá, Panamá",lat:8.98,lng:-79.52},
+  {l:"Veraguas, Panamá",lat:8.10,lng:-80.98},{l:"Bogotá, Colombia",lat:4.71,lng:-74.07},
+  {l:"San José, Costa Rica",lat:9.93,lng:-84.08},{l:"Coclé, Panamá",lat:8.52,lng:-80.36},
+  {l:"Medellín, Colombia",lat:6.24,lng:-75.57},{l:"Quito, Ecuador",lat:-0.18,lng:-78.47}
+];
+function m_simular(){
+  const t = 18000 + Math.random()*16000;
+  setTimeout(() => {
+    const n = M_NOMBRES[Math.floor(Math.random()*M_NOMBRES.length)];
+    const p = M_LUGARES[Math.floor(Math.random()*M_LUGARES.length)];
+    m_demo.unshift({ id:"sim"+Date.now(), nombre:n, mensaje:"", lugar:p.l,
+      lat:p.lat + (Math.random()-.5)*.5, lng:p.lng + (Math.random()-.5)*.5, timestamp:Date.now() });
+    m_render(m_demo);
+    m_toast(`${n} plantó una semilla en ${p.l.split(",")[0]}`);
+    m_simular();
+  }, t);
+}
+
+/* ---- datos de ejemplo (modo demo) ---- */
+const M_NOW = Date.now(), M_MIN = 60000, M_H = 3600000, M_D = 86400000;
+const m_demo = [
+  {id:"d1", nombre:"Yoxel Caballero", lugar:"Boquete, Chiriquí", mensaje:"¡El primer árbol YED!", lat:8.78, lng:-82.43, timestamp:M_NOW-4*M_MIN},
+  {id:"d2", nombre:"Eleymirys Ortega", lugar:"David, Chiriquí", mensaje:"Por un Chiriquí más verde", lat:8.43, lng:-82.43, timestamp:M_NOW-22*M_MIN},
+  {id:"d3", nombre:"Dyllan Villarreal", lugar:"Volcán, Chiriquí", mensaje:"", lat:8.77, lng:-82.63, timestamp:M_NOW-55*M_MIN},
+  {id:"d4", nombre:"Equipo YED", lugar:"Dolega, Chiriquí", mensaje:"Orgullosos de sembrar", lat:8.55, lng:-82.42, timestamp:M_NOW-2*M_H},
+  {id:"d5", nombre:"Mariela", lugar:"Ciudad de Panamá", mensaje:"", lat:8.98, lng:-79.52, timestamp:M_NOW-3*M_H},
+  {id:"d6", nombre:"Carlos", lugar:"San Francisco, Panamá", mensaje:"", lat:8.99, lng:-79.51, timestamp:M_NOW-3*M_H},
+  {id:"d7", nombre:"Ana", lugar:"Colón", mensaje:"", lat:9.35, lng:-79.90, timestamp:M_NOW-5*M_H},
+  {id:"d8", nombre:"José", lugar:"Santiago, Veraguas", mensaje:"", lat:8.10, lng:-80.98, timestamp:M_NOW-6*M_H},
+  {id:"d9", nombre:"Lucía", lugar:"Chitré, Herrera", mensaje:"", lat:7.96, lng:-80.43, timestamp:M_NOW-8*M_H},
+  {id:"d10",nombre:"Pedro", lugar:"Las Tablas, Los Santos", mensaje:"", lat:7.77, lng:-80.28, timestamp:M_NOW-9*M_H},
+  {id:"d11",nombre:"Valeria", lugar:"Penonomé, Coclé", mensaje:"", lat:8.52, lng:-80.36, timestamp:M_NOW-10*M_H},
+  {id:"d12",nombre:"Andrés", lugar:"La Chorrera, Panamá Oeste", mensaje:"", lat:8.88, lng:-79.78, timestamp:M_NOW-12*M_H},
+  {id:"d13",nombre:"Sofía", lugar:"Bocas del Toro", mensaje:"", lat:9.34, lng:-82.24, timestamp:M_NOW-14*M_H},
+  {id:"d14",nombre:"Diego", lugar:"Boquerón, Chiriquí", mensaje:"", lat:8.52, lng:-82.58, timestamp:M_NOW-1*M_D},
+  {id:"d15",nombre:"Camila", lugar:"Bugaba, Chiriquí", mensaje:"", lat:8.48, lng:-82.62, timestamp:M_NOW-1*M_D},
+  {id:"d16",nombre:"Luis", lugar:"Alanje, Chiriquí", mensaje:"", lat:8.40, lng:-82.58, timestamp:M_NOW-1*M_D-3*M_H},
+  {id:"d17",nombre:"Génesis", lugar:"Gualaca, Chiriquí", mensaje:"", lat:8.53, lng:-82.30, timestamp:M_NOW-1*M_D-5*M_H},
+  {id:"d18",nombre:"Marcos", lugar:"Aguadulce, Coclé", mensaje:"", lat:8.24, lng:-80.55, timestamp:M_NOW-2*M_D},
+  {id:"d19",nombre:"Daniela", lugar:"Darién", mensaje:"", lat:8.0, lng:-77.7, timestamp:M_NOW-2*M_D},
+  {id:"d20",nombre:"Anónimo", lugar:"Soná, Veraguas", mensaje:"", lat:8.01, lng:-81.32, timestamp:M_NOW-2*M_D-4*M_H},
+  {id:"d21",nombre:"Roberto", lugar:"Bogotá, Colombia", mensaje:"¡Saludos desde Colombia!", lat:4.71, lng:-74.07, timestamp:M_NOW-3*M_D},
+  {id:"d22",nombre:"Ericka", lugar:"San José, Costa Rica", mensaje:"", lat:9.93, lng:-84.08, timestamp:M_NOW-3*M_D},
+  {id:"d23",nombre:"Fernando", lugar:"Medellín, Colombia", mensaje:"", lat:6.24, lng:-75.57, timestamp:M_NOW-4*M_D},
+  {id:"d24",nombre:"Paula", lugar:"Quito, Ecuador", mensaje:"", lat:-0.18, lng:-78.47, timestamp:M_NOW-4*M_D}
+];
+
+m_init();
 </script>
 </body>
 </html>
